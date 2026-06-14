@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: File hosting API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: files
+    description: File operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,73 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /files/upload:
+    post:
+      operationId: uploadFile
+      tags: [files]
+      summary: Upload a file
+      description: Upload a file up to 10GB via multipart/form-data. Returns file info with a shareable link.
+      responses:
+        "201":
+          description: File uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileInfo"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "413":
+          description: File too large
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /files/{id}/info:
+    get:
+      operationId: getFileInfo
+      tags: [files]
+      summary: Get file metadata
+      description: Returns metadata for a file including name, size, type, and expiry.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileInfo"
+        "404":
+          description: File not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /files/stats:
+    get:
+      operationId: getStats
+      tags: [files]
+      summary: Get hosting statistics
+      description: Returns total number of files hosted and total storage used.
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostingStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +103,54 @@ components:
       required:
         - status
 
+    FileInfo:
+      type: object
+      properties:
+        id:
+          type: string
+        originalName:
+          type: string
+        mimeType:
+          type: string
+        size:
+          type: integer
+          description: File size in bytes
+        downloadUrl:
+          type: string
+          description: URL to download the file
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - originalName
+        - mimeType
+        - size
+        - downloadUrl
+        - createdAt
+        - expiresAt
+
+    HostingStats:
+      type: object
+      properties:
+        totalFiles:
+          type: integer
+        totalSizeBytes:
+          type: integer
+        totalSizeHuman:
+          type: string
+      required:
+        - totalFiles
+        - totalSizeBytes
+        - totalSizeHuman
+
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "File Host"
+version = "1.0.0"
+id = "artifacts/file-host"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19541
+
+[services.development]
+run = "pnpm --filter @workspace/file-host run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/file-host", "run", "build" ]
+publicDir = "artifacts/file-host/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19541"
+BASE_PATH = "/"
